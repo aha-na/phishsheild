@@ -418,3 +418,22 @@ def submit_feedback(request: FeedbackRequest):
         )
 
     return {"status": "received"}
+
+@app.get("/api/debug/database")
+def debug_database():
+    with sqlite3.connect(DB_PATH) as conn:
+        return {
+            "database_path": str(DB_PATH),
+            "tables": [
+                row[0]
+                for row in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            ],
+            "scans_columns": [
+                row[1]
+                for row in conn.execute(
+                    "PRAGMA table_info(scans)"
+                ).fetchall()
+            ],
+        }
