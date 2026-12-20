@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishSheild</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="panel">
+    <header class="header">
+      <div class="logo">P</div>
+      <div><h1>PhishSheild</h1><p>URL safety scanner</p></div>
+      <span class="status-dot" title="Manual scan mode"></span>
+    </header>
+
+    <section class="current-site">
+      <span class="eyebrow">CURRENT WEBSITE</span>
+      <p id="site-url">Reading active tab…</p>
+    </section>
+
+    <button id="scan-button" class="scan-button" type="button">Scan this website</button>
+    <p id="message" class="message" role="status">Click the button to check this URL.</p>
+
+    <section id="result" class="result hidden" aria-live="polite">
+      <div class="result-heading"><span id="result-icon" class="result-icon">!</span><div><span class="eyebrow">SCAN RESULT</span><h2 id="verdict">—</h2></div></div>
+      <div class="meter-label"><span>Phishing score</span><strong id="score">—</strong></div>
+      <div class="meter"><div id="meter-fill"></div></div>
+      <p id="model-name" class="model-name"></p>
+      <p class="disclaimer">This is an ML-based risk assessment, not a guarantee that a website is safe or malicious. Avoid entering sensitive information if you are unsure.</p>
+    </section>
+
+    <footer>Manual scanning · No automatic browsing surveillance</footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

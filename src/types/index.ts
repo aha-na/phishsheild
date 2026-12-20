@@ -58,6 +58,11 @@ export interface ScanResult {
   shapFactors: ShapFactor[];
   plainLanguageAdvice: string;
   actionableSteps: string[];
+  trustedDomainMatch?: boolean;
+  trustedDomainName?: string;
+  brandImpersonationMatch?: boolean;
+  impersonatedDomain?: string;
+  modelPhishingScore?: number;
   userFeedback?: 'correct' | 'false_positive' | 'false_negative' | null;
   feedbackNotes?: string;
 }

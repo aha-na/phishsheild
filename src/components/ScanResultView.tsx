@@ -23,7 +23,7 @@ import { RiskGauge } from './RiskGauge';
 interface ScanResultViewProps {
   scan: ScanResult;
   onBackToScanner: () => void;
-  onFeedback: (scanId: string, feedback: 'correct' | 'false_positive' | 'false_negative') => void;
+  onFeedback: (scanId: string, feedback: 'correct' | 'false_positive' | 'false_negative') => void | Promise<void>;
 }
 
 export const ScanResultView: React.FC<ScanResultViewProps> = ({
@@ -42,12 +42,12 @@ export const ScanResultView: React.FC<ScanResultViewProps> = ({
 URL: ${scan.url}
 Class: ${scan.predictedClass}
 Risk Probability: ${scan.riskScore}% (Confidence: ${scan.confidence}%)
-Model: XGBoost (UCI Phishing Benchmark)
+Model: Random Forest (PhishSheild URL-only model)
 
 Summary:
 ${scan.plainLanguageAdvice}
 
-Top Contributing Factors (SHAP XAI):
+Model feature explanation (not available for this scan):
 ${scan.shapFactors.map((f) => `- ${f.displayName}: ${f.impact > 0 ? '+' : ''}${f.impact}% (${f.description})`).join('\n')}
 
 Actionable Guidance:
@@ -58,9 +58,14 @@ ${scan.actionableSteps.map((s, i) => `${i + 1}. ${s}`).join('\n')}
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleUserFeedback = (type: 'correct' | 'false_positive' | 'false_negative') => {
-    onFeedback(scan.id, type);
-    setFeedbackSubmitted(type);
+  const handleUserFeedback = async (type: 'correct' | 'false_positive' | 'false_negative') => {
+    try {
+      await onFeedback(scan.id, type);
+      setFeedbackSubmitted(type);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Feedback could not be saved.';
+      window.alert(message);
+    }
   };
 
   const riskElevators = scan.shapFactors.filter((f) => f.isPositive);
@@ -111,7 +116,7 @@ ${scan.actionableSteps.map((s, i) => `${i + 1}. ${s}`).join('\n')}
 
           <div className="mt-5 w-full pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
             <span>Model:</span>
-            <strong className="text-slate-200">XGBoost Classifier</strong>
+            <strong className="text-slate-200">Random Forest Classifier</strong>
           </div>
           <div className="w-full pt-2 flex items-center justify-between text-xs text-slate-400">
             <span>Scan Timestamp:</span>
@@ -142,6 +147,11 @@ ${scan.actionableSteps.map((s, i) => `${i + 1}. ${s}`).join('\n')}
             <h2 className="text-lg sm:text-xl font-bold text-white leading-relaxed mb-3">
               {scan.plainLanguageAdvice}
             </h2>
+            {scan.trustedDomainMatch && (
+              <div className="mb-3 rounded-xl border border-cyan-800/70 bg-cyan-950/30 p-3 text-xs text-cyan-100">
+                <strong>Trusted-domain rule applied.</strong> The Random Forest's raw phishing score was {scan.modelPhishingScore ?? 'unavailable'}%, while the final display score was adjusted because the hostname matches the configured recognised-domain list ({scan.trustedDomainName || "listed service"}). SHAP below explains the raw model score, not the domain rule. Always check the exact hostname.
+              </div>
+            )}
 
             {/* Actionable Steps List */}
             <div className="mt-4 pt-4 border-t border-slate-800/80 space-y-2">
@@ -217,28 +227,33 @@ ${scan.actionableSteps.map((s, i) => `${i + 1}. ${s}`).join('\n')}
         </div>
       </div>
 
-      {/* SHAP / Feature Importance Explainability Waterfall (Core Requirement) */}
+      {/* Honest status for per-URL explainability */}
       <section className="p-6 sm:p-8 rounded-3xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
               <BarChart className="w-5 h-5 text-cyan-400" />
               <h3 className="text-lg font-bold text-white">
-                SHAP Explainability Waterfall (Feature Attribution)
+                Model Feature Explanation
               </h3>
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Shows how individual signals mathematically raised (+) or lowered (-) the predicted risk score from the baseline prior.
+              TreeSHAP explains the underlying model prediction. For recognised domains, a separate domain-reputation rule can adjust the final displayed assessment; SHAP does not explain that rule.
             </p>
           </div>
-          <span className="text-xs text-slate-400 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
-            Baseline Prior: <strong className="text-slate-200">16% Base Rate</strong>
+          <span className="text-xs text-emerald-300 bg-emerald-950/40 px-3 py-1.5 rounded-xl border border-emerald-800">
+            Per-URL SHAP: <strong>Enabled</strong>
           </span>
         </div>
 
         {/* Feature Contribution Bars */}
         <div className="space-y-3 pt-2">
-          {scan.shapFactors.map((factor, idx) => {
+          {scan.shapFactors.length > 0 && <p className="text-[11px] text-slate-500">Values are percentage-point contributions to the phishing probability (not percentages of total risk). Positive contributions increase the phishing score; negative contributions decrease it.</p>}
+          {scan.shapFactors.length === 0 ? (
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs text-slate-400">
+              SHAP values are not available for this older scan. Run a new scan after updating the backend to generate an explanation.
+            </div>
+          ) : scan.shapFactors.map((factor, idx) => {
             const isElevator = factor.impact > 0;
             const barWidthPercent = Math.min(100, Math.abs(factor.impact) * 2.5);
 
@@ -265,7 +280,7 @@ ${scan.actionableSteps.map((s, i) => `${i + 1}. ${s}`).join('\n')}
                       isElevator ? 'text-rose-400' : 'text-emerald-400'
                     }`}
                   >
-                    {isElevator ? `+${factor.impact}% Risk` : `${factor.impact}% Risk`}
+                    {isElevator ? `+${factor.impact.toFixed(2)} pp` : `${factor.impact.toFixed(2)} pp`}
                   </span>
                 </div>
 

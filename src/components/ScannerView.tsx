@@ -25,6 +25,7 @@ interface ScannerViewProps {
   onScan: (url: string) => void;
   isScanning: boolean;
   scanStage: string;
+  scanError?: string;
   recentScan?: ScanResult | null;
   onViewResult: () => void;
   onOpenQrModal: () => void;
@@ -34,6 +35,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   onScan,
   isScanning,
   scanStage,
+  scanError,
   recentScan,
   onViewResult,
   onOpenQrModal,
@@ -80,7 +82,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
         <div className="relative max-w-4xl mx-auto text-center space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950/80 border border-cyan-800/80 text-cyan-300 text-xs font-semibold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Python & FastAPI • Scikit-Learn • XGBoost • SHAP • SQLite</span>
+            <span>Python & FastAPI • Scikit-learn • Random Forest • SQLite</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">
@@ -88,14 +90,14 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           </h1>
 
           <p className="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto font-normal">
-            Trained and cross-validated on the <strong>PhiUSIIL Phishing URL Dataset (235,795 instances)</strong>. Evaluates real-time URL features safely with XGBoost gradient boosting and delivers transparent SHAP attributions and defensive cyber guidance.
+            Trained using the <strong>PhiUSIIL Phishing URL Dataset (235,370 usable records)</strong>. Evaluates URL-only signals with a Random Forest classifier and provides defensive cybersecurity guidance.
           </p>
 
           {/* Academic Scope / Feature Selection Decision Banner */}
           <div className="mt-4 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-slate-300 text-xs max-w-2xl mx-auto text-left sm:text-center">
             <Shield className="w-4 h-4 text-cyan-400 shrink-0" />
             <span>
-              <strong className="text-white">Use-Time Feature Selection:</strong> Because the deployed application only sees a pasted URL, only <strong>URL-based features extractable at use time</strong> (21 selected signals) are used, ensuring zero network latency and client privacy.
+              <strong className="text-white">Use-Time Feature Selection:</strong> Because the deployed application only sees a pasted URL, only <strong>URL-based features extractable at use time</strong> (17 selected signals) are used, ensuring zero network latency and client privacy.
             </span>
           </div>
         </div>
@@ -172,6 +174,12 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               <p className="text-xs text-rose-400 flex items-center gap-1.5 pl-2">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 <span>{errorMsg}</span>
+              </p>
+            )}
+            {scanError && (
+              <p className="text-xs text-rose-400 flex items-center gap-1.5 pl-2">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>{scanError}</span>
               </p>
             )}
           </form>
@@ -282,7 +290,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           </div>
           <h2 className="text-base font-bold text-white">Client-Safe Extraction</h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            21 URL features safely extracted without remote HTTP fetching: lengths, IP format, @ symbol, subdomains, and character entropy.
+            17 URL features safely extracted without remote HTTP fetching: lengths, IP format, @ symbol, subdomains, and character entropy.
           </p>
         </div>
 
@@ -292,7 +300,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           </div>
           <h2 className="text-base font-bold text-white">PhiUSIIL Dataset Benchmark</h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Trained on 235,795 real-world URLs. XGBoost champion achieves 99.18% accuracy, 99.04% F1-score, and 0.9982 ROC-AUC.
+            Trained on 235,370 usable dataset records. Random Forest achieved 99.53% accuracy, 99.44% phishing F1-score, and 0.99719 ROC-AUC on the held-out test split.
           </p>
         </div>
 
@@ -300,9 +308,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           <div className="w-10 h-10 rounded-xl bg-purple-950/80 border border-purple-800 flex items-center justify-center text-purple-400">
             <Sparkles className="w-5 h-5" />
           </div>
-          <h2 className="text-base font-bold text-white">SHAP Explainability (XAI)</h2>
+          <h2 className="text-base font-bold text-white">URL Feature Analysis</h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            TreeExplainer local feature attributions show exact percentage points that raised or lowered phishing risk from the prior.
+            The backend extracts URL structure, protocol, token, and entropy signals for model inference. Per-URL SHAP explanations are not yet enabled.
           </p>
         </div>
 
@@ -332,17 +340,17 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
             <span className="text-[10px] font-bold text-blue-400 uppercase">Step 02</span>
             <h3 className="text-xs font-bold text-slate-200 mt-1">Feature Extraction</h3>
-            <p className="text-[11px] text-slate-400 mt-0.5">21 client-safe feature vector mapping</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">17 URL-only feature mapping</p>
           </div>
           <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
             <span className="text-[10px] font-bold text-indigo-400 uppercase">Step 03</span>
-            <h3 className="text-xs font-bold text-slate-200 mt-1">XGBoost Scoring</h3>
+            <h3 className="text-xs font-bold text-slate-200 mt-1">Random Forest Scoring</h3>
             <p className="text-[11px] text-slate-400 mt-0.5">Probabilistic classification (0-100%)</p>
           </div>
           <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
             <span className="text-[10px] font-bold text-emerald-400 uppercase">Step 04</span>
-            <h3 className="text-xs font-bold text-slate-200 mt-1">SHAP Attribution</h3>
-            <p className="text-[11px] text-slate-400 mt-0.5">Transparent explainable security report</p>
+            <h3 className="text-xs font-bold text-slate-200 mt-1">Risk Assessment</h3>
+            <p className="text-[11px] text-slate-400 mt-0.5">Prediction and defensive security guidance</p>
           </div>
         </div>
       </section>

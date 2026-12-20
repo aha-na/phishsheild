@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { margin: 0; width: 350px; background: #0b1020; color: #e8edf8; font: 13px/1.5 Arial, sans-serif; }
+.panel { padding: 19px; }
+.header { display: flex; align-items: center; gap: 11px; margin-bottom: 19px; }
+.logo { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: #263b75; color: #a9c3ff; font-weight: 800; font-size: 20px; }
+h1 { margin: 0; font-size: 17px; letter-spacing: .2px; }
+.header p { margin: 0; color: #8290ac; font-size: 11px; }
+.status-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: #45d6a0; box-shadow: 0 0 10px #45d6a077; }
+.current-site { border: 1px solid #25304a; border-radius: 10px; padding: 11px 12px; background: #111a2e; }
+.eyebrow { color: #8290ac; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+#site-url { margin: 5px 0 0; color: #cbd6ec; overflow-wrap: anywhere; font-size: 12px; }
+.scan-button { width: 100%; margin: 14px 0 7px; border: 0; border-radius: 9px; padding: 12px; background: #547cf5; color: white; font-weight: 700; cursor: pointer; }
+.scan-button:hover { background: #668bff; }
+.scan-button:disabled { opacity: .55; cursor: wait; }
+.message { min-height: 18px; margin: 5px 0 12px; color: #8e9bb5; font-size: 11px; }
+.result { padding: 13px; border: 1px solid #293650; border-radius: 10px; background: #111a2e; }
+.hidden { display: none; }
+.result-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 13px; }
+.result-icon { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 50%; background: #34415a; font-size: 18px; font-weight: 800; }
+h2 { margin: 1px 0 0; font-size: 16px; }
+.meter-label { display: flex; justify-content: space-between; color: #aab6ce; font-size: 11px; }
+.meter { height: 7px; margin-top: 6px; overflow: hidden; border-radius: 8px; background: #29344b; }
+#meter-fill { width: 0; height: 100%; background: #e7a34b; transition: width .2s; }
+.model-name { color: #8e9bb5; font-size: 10px; margin: 10px 0 0; }
+.disclaimer { color: #8190aa; font-size: 10px; margin: 9px 0 0; }
+footer { margin-top: 15px; color: #65738e; text-align: center; font-size: 10px; }

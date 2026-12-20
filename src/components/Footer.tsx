@@ -21,19 +21,19 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </div>
             <p className="text-xs text-slate-400 leading-relaxed max-w-md">
               An Explainable ML-Based Phishing URL Detection and Cybersecurity Awareness Platform.
-              Built on <strong>Python, FastAPI, Scikit-learn, XGBoost, SHAP, React, Tailwind CSS, Recharts, and SQLite</strong>.
+              Built on <strong>Python, FastAPI, Scikit-learn, React, Tailwind CSS, Recharts, and SQLite</strong>.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-500">
               <span className="flex items-center gap-1">
-                <Database className="w-3.5 h-3.5 text-cyan-500" /> PhiUSIIL Phishing Dataset (235,795 URLs)
+                <Database className="w-3.5 h-3.5 text-cyan-500" /> PhiUSIIL Dataset (235,370 usable records)
               </span>
               <span>•</span>
               <span className="flex items-center gap-1">
-                <Layers className="w-3.5 h-3.5 text-indigo-500" /> XGBoost Champion (99.04% F1)
+                <Layers className="w-3.5 h-3.5 text-indigo-500" /> Random Forest (99.44% F1)
               </span>
               <span>•</span>
               <span className="flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" /> SHAP TreeExplainer XAI
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" /> URL feature analysis
               </span>
             </div>
           </div>
@@ -57,7 +57,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onClick={() => onNavigate('model-insights')}
                   className="hover:text-cyan-400 transition-colors"
                 >
-                  Model Benchmark & Viva Defense
+                  Model Evaluation & Insights
                 </button>
               </li>
               <li>
@@ -95,17 +95,17 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </ul>
           </div>
 
-          {/* Academic Viva & Architecture Notes */}
+          {/* Dataset and implementation notes */}
           <div>
             <span className="text-xs font-semibold text-slate-200 uppercase tracking-wider block mb-3">
               Dataset Feature Selection
             </span>
             <p className="text-xs text-slate-400 leading-relaxed mb-3">
-              Because the deployed app only sees a pasted URL at use time, <strong>only URL-based features</strong> (21 selected out of 54) are used for training and real-time prediction.
+              Because the deployed app only sees a pasted URL at use time, <strong>only URL-based features</strong> (17 selected for inference) are used for training and real-time prediction.
             </p>
             <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-[11px] text-slate-400">
               <strong className="text-slate-200 block mb-0.5">Technology Stack:</strong>
-              Python 3.10 • Scikit-learn • XGBoost • SHAP • FastAPI • SQLite • React • Tailwind • Recharts.
+              Python • Scikit-learn • FastAPI • SQLite • React • Tailwind CSS • Recharts.
             </div>
           </div>
         </div>

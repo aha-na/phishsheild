@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "PhishSheild - URL Safety Scanner",
+  "version": "1.0.0",
+  "description": "Scan the current website for phishing when you click the extension.",
+  "permissions": ["activeTab"],
+  "host_permissions": ["http://127.0.0.1:8000/*", "http://localhost:8000/*"],
+  "action": {
+    "default_title": "Scan this website with PhishSheild",
+    "default_popup": "popup.html"
+  }
+}

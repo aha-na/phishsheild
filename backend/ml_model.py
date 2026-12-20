@@ -1,97 +1,157 @@
-"""
-PhishShield Machine Learning & XAI Engine
-Framework: Scikit-learn + XGBoost + SHAP
-Trained on: PhiUSIIL Phishing URL Dataset (235,795 instances, 54 features)
-Selected Feature Subset: Real-time client-computable URL features (21 features)
-"""
+"""Shared URL-only feature extraction for PhishSheild.
 
+Leading ``www`` is canonicalised away so ``example.com`` and
+``www.example.com`` produce identical feature vectors. No network requests
+are made. Brand names are intentionally excluded from suspicious tokens:
+a brand appearing in its own domain is not, by itself, a phishing signal.
+"""
+from __future__ import annotations
+
+import ipaddress
 import math
 import re
-from urllib.parse import urlparse
-from typing import Dict, Any, List, Tuple
+from collections import Counter
+from urllib.parse import urlsplit, urlunsplit
 
-# High-risk TLD set identified in PhiUSIIL abuse telemetry
+SUSPICIOUS_TOKENS = (
+    "login", "signin", "sign-in", "log-in", "verify", "verification",
+    "authenticate", "account", "banking", "secure", "security", "update",
+    "confirm", "password", "credential", "wallet", "authorize", "recover",
+    "suspend", "support", "billing", "invoice", "free", "bonus", "claim",
+    "token", "alert", "identity", "unlock", "webscr", "ebayisapi",
+)
+DOMAIN_REPUTATION_PATH = __import__("pathlib").Path(__file__).resolve().parent / "trusted_domains.json"
+
+def get_trusted_domain_match(hostname: str) -> dict | None:
+    """Return curated domain-reputation metadata for an exact domain or subdomain.
+
+    A match is contextual reputation, not proof that every hosted page/content is safe.
+    """
+    host = (hostname or "").lower().strip(".").encode("idna").decode("ascii")
+    try:
+        entries = __import__("json").loads(DOMAIN_REPUTATION_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        entries = []
+    for entry in entries:
+        domain = str(entry.get("domain", "")).lower().strip(".")
+        if host == domain or host.endswith("." + domain):
+            return {"domain": domain, "service": entry.get("service", domain), "category": entry.get("category", "platform")}
+    return None
+
+def get_brand_impersonation_match(hostname: str) -> dict | None:
+    """Detect a curated brand's exact domain embedded before another registrable domain.
+
+    Example: nodejs.org.attacker.example is not trusted; it is flagged because
+    the complete nodejs.org label sequence appears inside the hostname.
+    Exact domains and their genuine subdomains are handled by the trusted rule.
+    This is a heuristic signal, not proof of malicious intent.
+    """
+    host = (hostname or "").lower().strip(".").encode("idna").decode("ascii")
+    if get_trusted_domain_match(host):
+        return None
+    try:
+        entries = __import__("json").loads(DOMAIN_REPUTATION_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        entries = []
+    for entry in entries:
+        domain = str(entry.get("domain", "")).lower().strip(".")
+        # Match the complete trusted domain as hostname labels, followed by
+        # another label. Do not match partial strings such as fakegithub.com.
+        if domain and ("." + domain + ".") in ("." + host + "."):
+            return {"domain": domain, "service": entry.get("service", domain),
+                    "hostname": host, "category": entry.get("category", "platform")}
+    return None
+
+
+def is_trusted_platform_domain(hostname: str) -> bool:
+    """Compatibility helper: true for an exact curated domain or its subdomains."""
+    return get_trusted_domain_match(hostname) is not None
+
+
 HIGH_RISK_TLDS = {
-    'xyz', 'top', 'tk', 'ml', 'cf', 'gq', 'buzz', 'rest', 'fit', 'club', 'cc',
-    'work', 'info', 'icu', 'cam', 'monster', 'surf', 'click', 'link', 'live'
+    "xyz", "top", "tk", "ml", "cf", "gq", "buzz", "rest", "fit", "club",
+    "cc", "work", "icu", "cam", "monster", "surf", "click",
 }
-
-SUSPICIOUS_TOKENS = [
-    'login', 'signin', 'sign-in', 'log-in', 'verify', 'verification', 'authenticate',
-    'account', 'banking', 'secure', 'security', 'update', 'confirm', 'confirmation',
-    'password', 'credential', 'wallet', 'paypal', 'appleid', 'netflix', 'amazon',
-    'microsoft', 'office365', 'chase', 'wellsfargo', 'bofa', 'authorize', 'session',
-    'recover', 'suspend', 'support', 'billing', 'invoice', 'free', 'bonus', 'claim',
-    'token', 'webscr', 'ebayisapi', 'alert', 'identity', 'unlock', 're-verify'
+FEATURE_NAMES = [
+    "url_length", "hostname_length", "path_length", "query_length",
+    "is_https", "is_ip_address", "subdomain_count", "domain_hyphen_count",
+    "digit_count", "special_char_count", "at_symbol_count", "percent_count",
+    "hostname_entropy", "url_entropy", "high_risk_tld", "suspicious_token_count",
+    "uses_port",
 ]
 
-def calculate_shannon_entropy(text: str) -> float:
-    """Calculates character Shannon entropy for algorithmic randomness / DGA detection."""
-    if not text:
+
+def _entropy(value: str) -> float:
+    if not value:
         return 0.0
-    frequencies = {}
-    for char in text:
-        frequencies[char] = frequencies.get(char, 0) + 1
-    entropy = 0.0
-    length = len(text)
-    for count in frequencies.values():
-        p = count / length
-        entropy -= p * math.log2(p)
-    return round(entropy, 3)
+    counts = Counter(value)
+    n = len(value)
+    return -sum((count / n) * math.log2(count / n) for count in counts.values())
 
-def extract_phiusiil_url_features(raw_url: str) -> Dict[str, Any]:
-    """
-    Extracts 21 URL-based features selected from the 54 features in PhiUSIIL dataset.
-    RATIONALE: Because the deployed app only sees a pasted URL, only URL-based features
-    that can be extracted at use-time without remote requests are selected for inference.
-    """
-    clean_url = raw_url.strip()
-    if not clean_url.startswith(('http://', 'https://')):
-        clean_url = 'http://' + clean_url
 
-    parsed = urlparse(clean_url)
-    hostname = parsed.hostname or ''
-    path = parsed.path or ''
-    query = parsed.query or ''
+def canonicalize_url(raw_url: str) -> tuple[str, str]:
+    value = str(raw_url).strip()
+    if not value:
+        raise ValueError("URL cannot be empty")
+    candidate = value if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", value) else "http://" + value
+    try:
+        parsed = urlsplit(candidate)
+        hostname = (parsed.hostname or "").lower().strip(".")
+        if not hostname:
+            raise ValueError("Please enter a valid URL with a hostname")
+        # Canonicalise only the conventional www prefix. Other subdomains remain.
+        if hostname.startswith("www."):
+            hostname = hostname[4:]
+        try:
+            ipaddress.ip_address(hostname)
+            is_ip = True
+        except ValueError:
+            is_ip = False
+        port = parsed.port
+        netloc = hostname + (f":{port}" if port is not None else "")
+        canonical = urlunsplit((parsed.scheme.lower(), netloc, parsed.path or "", parsed.query or "", ""))
+        return canonical, hostname
+    except (ValueError, UnicodeError) as exc:
+        raise ValueError("Please enter a valid URL with a hostname and valid port") from exc
 
-    # PhiUSIIL URL-Specific Feature Vector
-    is_ip = bool(re.match(r'^(\d{1,3}\.){3}\d{1,3}$', hostname)) or ('0x' in hostname.lower())
-    dots_count = hostname.count('.')
-    subdomains = dots_count - 1 if not is_ip and dots_count > 0 else 0
-    hyphens_in_domain = hostname.count('-')
-    has_at_symbol = '@' in raw_url
-    is_https = parsed.scheme.lower() == 'https'
-    url_length = len(raw_url)
-    domain_length = len(hostname)
-    path_length = len(path)
-    query_length = len(query)
 
-    digit_count = sum(c.isdigit() for c in raw_url)
-    special_char_count = len(re.findall(r'[-_~%=&?@!#$^&*+]', raw_url))
-    url_entropy = calculate_shannon_entropy(raw_url)
-    domain_entropy = calculate_shannon_entropy(hostname)
-
-    matched_tokens = [t for t in SUSPICIOUS_TOKENS if t in raw_url.lower()]
-
-    tld = hostname.split('.')[-1].lower() if '.' in hostname else ''
-    is_high_risk_tld = tld in HIGH_RISK_TLDS
-
+def extract_url_features(raw_url: str) -> dict[str, float]:
+    canonical, hostname = canonicalize_url(raw_url)
+    parsed = urlsplit(canonical)
+    path, query = parsed.path or "", parsed.query or ""
+    labels = hostname.split(".")
+    tld = labels[-1] if len(labels) > 1 else ""
+    try:
+        uses_port = int(parsed.port is not None)
+    except ValueError:
+        uses_port = 1
+    try:
+        ipaddress.ip_address(hostname)
+        is_ip = 1
+    except ValueError:
+        is_ip = 0
+    lowered = canonical.lower()
     return {
-        "URLLength": url_length,
-        "DomainLength": domain_length,
-        "IsDomainIP": is_ip,
-        "TLD": tld,
-        "IsHighRiskTLD": is_high_risk_tld,
-        "NoOfSubDomain": subdomains,
-        "HasAtSymbol": has_at_symbol,
-        "NoOfHyphenInDomain": hyphens_in_domain,
-        "IsHTTPS": is_https,
-        "NoOfDegitsInURL": digit_count,
-        "NoOfSpecialCharsInURL": special_char_count,
-        "PathLength": path_length,
-        "QueryLength": query_length,
-        "Entropy_URL": url_entropy,
-        "Entropy_Domain": domain_entropy,
-        "SuspiciousTokensCount": len(matched_tokens),
-        "MatchedTokens": matched_tokens,
+        "url_length": float(len(canonical)),
+        "hostname_length": float(len(hostname)),
+        "path_length": float(len(path)),
+        "query_length": float(len(query)),
+        "is_https": float(parsed.scheme == "https"),
+        "is_ip_address": float(is_ip),
+        "subdomain_count": float(max(0, len(labels) - 2) if not is_ip else 0),
+        "domain_hyphen_count": float(hostname.count("-")),
+        "digit_count": float(sum(ch.isdigit() for ch in canonical)),
+        "special_char_count": float(sum(ch in "-_.~%=&?@!#$^&*+;,:" for ch in canonical)),
+        "at_symbol_count": float(canonical.count("@")),
+        "percent_count": float(canonical.count("%")),
+        "hostname_entropy": float(_entropy(hostname)),
+        "url_entropy": float(_entropy(canonical)),
+        "high_risk_tld": float(tld in HIGH_RISK_TLDS),
+        "suspicious_token_count": float(sum(token in lowered for token in SUSPICIOUS_TOKENS)),
+        "uses_port": float(uses_port),
     }
+
+
+def feature_row(raw_url: str) -> list[float]:
+    features = extract_url_features(raw_url)
+    return [features[name] for name in FEATURE_NAMES]

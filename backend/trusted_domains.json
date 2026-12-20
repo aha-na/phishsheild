@@ -1,0 +1,11 @@
+[
+  {"domain": "youtube.com", "service": "YouTube", "category": "video platform"},
+  {"domain": "youtu.be", "service": "YouTube", "category": "video platform"},
+  {"domain": "nodejs.org", "service": "Node.js", "category": "developer platform"},
+  {"domain": "github.com", "service": "GitHub", "category": "developer platform"},
+  {"domain": "npmjs.com", "service": "npm", "category": "developer platform"},
+  {"domain": "stackoverflow.com", "service": "Stack Overflow", "category": "developer community"},
+  {"domain": "google.com", "service": "Google", "category": "technology platform"},
+  {"domain": "microsoft.com", "service": "Microsoft", "category": "technology platform"},
+  {"domain": "apple.com", "service": "Apple", "category": "technology platform"}
+]

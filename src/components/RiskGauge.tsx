@@ -48,7 +48,7 @@ export const RiskGauge: React.FC<RiskGaugeProps> = ({
       textColor: 'text-emerald-400',
       badgeBg: 'bg-emerald-950/80 text-emerald-300 border-emerald-800/80',
       icon: ShieldCheck,
-      label: 'Verified Safe / Low Risk',
+      label: 'Low Risk Assessment',
     };
   };
 
@@ -157,7 +157,7 @@ export const RiskGauge: React.FC<RiskGaugeProps> = ({
           <span>{config.label}</span>
         </span>
         <span className="text-xs text-slate-400 bg-slate-900 px-2.5 py-1 rounded-full border border-slate-800">
-          Confidence: <strong className="text-slate-200">{confidence}%</strong>
+          Model confidence: <strong className="text-slate-200">{confidence}%</strong>
         </span>
       </div>
     </div>
